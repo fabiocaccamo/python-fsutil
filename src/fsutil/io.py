@@ -78,13 +78,14 @@ def _read_file_lines_in_range(
             line_start = max(0, line_start + lines_count)
         if line_end_negative:
             line_end = min(line_end + lines_count, lines_count - 1)
+    if line_end < line_start:
+        return
     with open(path, encoding=encoding, newline="\n") as file:
-        file.seek(0)
-        line_index = 0
-        for line in file:
-            if line_index >= line_start and line_index <= line_end:
+        for line_index, line in enumerate(file):
+            if line_index >= line_start:
                 yield line
-            line_index += 1
+            if line_index == line_end:
+                break
 
 
 def read_file_lines(

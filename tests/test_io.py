@@ -133,6 +133,16 @@ def test_read_file_lines_range_empty_encoded_file(tmp_path, encoding):
     assert fsutil.read_file_lines(path, line_start=-2, encoding=encoding) == []
 
 
+def test_read_file_lines_stops_at_end_of_requested_range(tmp_path):
+    path = tmp_path / "log.txt"
+    path.write_bytes(b"first\nsecond\n" + b"later\n" * 16384 + b"\xff")
+
+    assert fsutil.read_file_lines(path, line_start=0, line_end=1) == [
+        "first",
+        "second",
+    ]
+
+
 def test_read_file_lines_count(temp_path):
     path = temp_path("a/b/c.txt")
     lines = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
