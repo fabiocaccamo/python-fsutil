@@ -134,6 +134,18 @@ def test_get_file_hash_with_file_like_object():
     assert file_hash == "b10a8db164e0754105b7a99be72e3fe5"
 
 
+def test_get_file_hash_restores_position_after_read_error():
+    class FailingStream(io.BytesIO):
+        def read(self, size=-1):
+            raise OSError("read failed")
+
+    with FailingStream(b"contents") as file:
+        file.seek(3)
+        with pytest.raises(OSError, match="read failed"):
+            fsutil.get_file_hash(file)
+        assert file.tell() == 3
+
+
 def test_get_file_hash_with_file_like_object_restores_position():
     file = io.BytesIO(b"Hello World")
     file.seek(6)
