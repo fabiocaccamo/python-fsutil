@@ -162,10 +162,12 @@ def get_file_hash(path: PathIn | IO[bytes], *, func: str = "md5") -> str:
         if fileobj.seekable():
             position = fileobj.tell()
             fileobj.seek(0)
-        for chunk in iter(lambda: fileobj.read(4096), b""):
-            hash.update(chunk)
-        if position is not None:
-            fileobj.seek(position)
+        try:
+            for chunk in iter(lambda: fileobj.read(4096), b""):
+                hash.update(chunk)
+        finally:
+            if position is not None:
+                fileobj.seek(position)
     hash_hex = hash.hexdigest()
     return hash_hex
 
