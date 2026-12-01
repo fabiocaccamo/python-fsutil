@@ -144,6 +144,24 @@ def test_join_path_with_parent_dirs():
     )
 
 
+@pytest.mark.parametrize("extension", ["py", "pyc", "pyo"])
+def test_join_path_with_python_suffixed_directory(tmp_path, extension):
+    directory = tmp_path / f"package.{extension}"
+    directory.mkdir()
+
+    assert fsutil.join_path(directory, "document.txt") == str(directory / "document.txt")
+    assert fsutil.join_filepath(directory, "document.txt") == str(
+        directory / "document.txt"
+    )
+
+
+def test_join_path_with_python_file(tmp_path):
+    module = tmp_path / "module.py"
+    module.touch()
+
+    assert fsutil.join_path(module, "document.txt") == str(tmp_path / "document.txt")
+
+
 def test_split_filename():
     assert fsutil.split_filename("Document") == ("Document", "")
     assert fsutil.split_filename(".Document") == (".Document", "")

@@ -104,7 +104,7 @@ def join_path(path: PathIn, *paths: PathIn) -> str:
     """
     path = _get_path(path)
     basepath = path
-    if get_file_extension(path) in ["py", "pyc", "pyo"]:
+    if get_file_extension(path) in ["py", "pyc", "pyo"] and not os.path.isdir(path):
         basepath = os.path.dirname(os.path.realpath(path))
     paths_str = [_get_path(path).lstrip("/\\") for path in paths]
     return os.path.normpath(os.path.join(basepath, *paths_str))
