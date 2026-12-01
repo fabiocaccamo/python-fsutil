@@ -136,6 +136,19 @@ def test_copy_dir_with_overwrite(temp_path):
     fsutil.copy_dir(temp_path("a/b"), temp_path("x/y/z"), overwrite=True)
 
 
+def test_copy_dir_content_with_dirs_exist_ok_false(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "example.txt").write_text("content", encoding="utf-8")
+    dest = tmp_path / "new-parent" / "dest"
+
+    fsutil.copy_dir_content(source, dest, dirs_exist_ok=False)
+
+    assert (dest / "example.txt").read_text(encoding="utf-8") == "content"
+    with pytest.raises(FileExistsError):
+        fsutil.copy_dir_content(source, dest, dirs_exist_ok=False)
+
+
 def test_copy_dir_content(temp_path):
     fsutil.create_file(temp_path("a/b/f-1.txt"))
     fsutil.create_file(temp_path("a/b/f-2.txt"))
