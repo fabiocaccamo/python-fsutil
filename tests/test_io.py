@@ -165,6 +165,17 @@ def test_write_file_atomic_no_temp_files_left(temp_path):
     assert fsutil.list_files(temp_path("a/b/")) == [path]
 
 
+def test_write_file_atomic_cleans_up_after_encoding_error(tmp_path):
+    path = tmp_path / "file.txt"
+    path.write_text("original", encoding="ascii")
+
+    with pytest.raises(UnicodeEncodeError):
+        fsutil.write_file(path, content="é", encoding="ascii", atomic=True)
+
+    assert path.read_text(encoding="ascii") == "original"
+    assert list(tmp_path.iterdir()) == [path]
+
+
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
 def test_write_file_atomic_permissions_inheritance(temp_path):
     path = temp_path("a/b/c.txt")
