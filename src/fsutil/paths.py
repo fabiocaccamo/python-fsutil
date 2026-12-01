@@ -43,7 +43,7 @@ def get_parent_dir(path: PathIn, *, levels: int = 1) -> str:
     Get the parent directory for the given path going up N levels.
     """
     path = _get_path(path)
-    return join_path(path, *([os.pardir] * max(1, levels)))
+    return os.path.normpath(os.path.join(path, *([os.pardir] * max(1, levels))))
 
 
 def get_unique_name(
