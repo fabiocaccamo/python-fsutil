@@ -75,6 +75,13 @@ def test_get_parent_dir():
     assert fsutil.get_parent_dir(s, levels=6) == os.path.normpath("/")
 
 
+@pytest.mark.parametrize("extension", ["py", "pyc", "pyo"])
+def test_get_parent_dir_of_python_path(extension):
+    path = f"/root/project/package/module.{extension}"
+    assert fsutil.get_parent_dir(path) == os.path.normpath("/root/project/package")
+    assert fsutil.get_parent_dir(path, levels=2) == os.path.normpath("/root/project")
+
+
 def test_get_unique_name(temp_path):
     path = temp_path("a/b/c")
     fsutil.create_dir(path)
