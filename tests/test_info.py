@@ -87,6 +87,34 @@ def test_get_dir_last_modified_date(temp_path):
     assert (lastmod_date - creation_date) > timedelta(seconds=0.15)
 
 
+@pytest.mark.parametrize("target_is_directory", [False, True])
+@pytest.mark.parametrize("target_exists", [False, True])
+def test_get_dir_last_modified_date_with_symlink(
+    tmp_path, target_exists, target_is_directory
+):
+    directory = tmp_path / "directory"
+    directory.mkdir()
+    link = directory / "link"
+    target = tmp_path / "target"
+    if target_exists:
+        if target_is_directory:
+            target.mkdir()
+        else:
+            target.touch()
+        os.utime(target, (1_600_000_100, 1_600_000_100))
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except OSError as error:
+        if getattr(error, "winerror", None) == 1314:
+            pytest.skip("Symlink creation requires privileges on Windows")
+        raise
+    os.utime(directory, (1_600_000_000, 1_600_000_000))
+    stat = target.stat() if target_exists else link.lstat()
+    assert fsutil.get_dir_last_modified_date(directory) == datetime.fromtimestamp(
+        stat.st_mtime
+    )
+
+
 def test_get_dir_last_modified_date_formatted(temp_path):
     path = temp_path("a/b/c.txt")
     fsutil.create_file(path, content="Hello World")

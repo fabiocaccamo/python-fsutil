@@ -58,21 +58,20 @@ def get_dir_hash(path: PathIn, *, func: str = "md5") -> str:
 def get_dir_last_modified_date(path: PathIn) -> datetime:
     """
     Get the directory last modification date.
+
+    For a dangling symbolic link, use the link's own modification time.
     """
     path = _get_path(path)
     assert_dir(path)
     last_modified_timestamp = os.path.getmtime(path)
     for basepath, dirnames, filenames in os.walk(path):
-        for dirname in dirnames:
-            dirpath = os.path.join(basepath, dirname)
-            last_modified_timestamp = max(
-                last_modified_timestamp, os.path.getmtime(dirpath)
-            )
-        for filename in filenames:
-            filepath = os.path.join(basepath, filename)
-            last_modified_timestamp = max(
-                last_modified_timestamp, os.path.getmtime(filepath)
-            )
+        for name in dirnames + filenames:
+            entry_path = os.path.join(basepath, name)
+            try:
+                timestamp = os.path.getmtime(entry_path)
+            except FileNotFoundError:
+                timestamp = os.lstat(entry_path).st_mtime
+            last_modified_timestamp = max(last_modified_timestamp, timestamp)
     last_modified_date = datetime.fromtimestamp(last_modified_timestamp)
     return last_modified_date
 
