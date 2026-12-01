@@ -97,7 +97,6 @@ def copy_dir_content(path: PathIn, dest: PathIn, **kwargs: Any) -> None:
     dest = _get_path(dest)
     assert_dir(path)
     assert_not_file(dest)
-    make_dirs(dest)
     kwargs.setdefault("dirs_exist_ok", True)
     shutil.copytree(path, dest, **kwargs)
 
