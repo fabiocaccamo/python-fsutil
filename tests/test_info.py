@@ -210,3 +210,38 @@ def test_get_file_size_formatted(temp_path):
 
 if __name__ == "__main__":
     pytest.main()
+
+
+def test_get_dir_size_skips_symlinks_and_looks_up_regular_file_once(
+    temp_path, monkeypatch
+):
+    if os.name != "posix":
+        pytest.skip("POSIX metadata lookup behavior")
+
+    fsutil.create_dir(temp_path("tree"))
+    file_path = temp_path("tree/data")
+    with open(file_path, "wb") as stream:
+        stream.write(b"abc")
+    os.link(file_path, temp_path("tree/hard-link"))
+    os.symlink(file_path, temp_path("tree/symlink"))
+    os.symlink(temp_path("missing"), temp_path("tree/dangling"))
+
+    calls = []
+    original_lstat = os.lstat
+    original_stat = os.stat
+
+    def counted_stat(path, *args, **kwargs):
+        if path == file_path:
+            calls.append("stat")
+        return original_stat(path, *args, **kwargs)
+
+    def counted_lstat(path, *args, **kwargs):
+        if path == file_path:
+            calls.append("lstat")
+        return original_lstat(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "stat", counted_stat)
+    monkeypatch.setattr(os, "lstat", counted_lstat)
+
+    assert fsutil.get_dir_size(temp_path("tree")) == 3
+    assert calls == ["lstat"]
