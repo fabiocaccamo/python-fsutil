@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 import pathlib
+import stat
 from datetime import datetime
 from typing import IO
 
@@ -99,9 +100,14 @@ def get_dir_size(path: PathIn) -> int:
     for basepath, _, filenames in os.walk(path):
         for filename in filenames:
             filepath = os.path.join(basepath, filename)
-            if os.path.islink(filepath):
-                continue
-            file_stat = os.stat(filepath)
+            if os.name == "posix":
+                file_stat = os.lstat(filepath)
+                if stat.S_ISLNK(file_stat.st_mode):
+                    continue
+            else:
+                if os.path.islink(filepath):
+                    continue
+                file_stat = os.stat(filepath)
             if file_stat.st_nlink > 1:
                 # count hard-linked files only once
                 inode = (file_stat.st_dev, file_stat.st_ino)
