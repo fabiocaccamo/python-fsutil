@@ -15,11 +15,11 @@ def get_filename(path: PathIn) -> str:
     Get the filename from the given path/url.
     """
     # "?" and "#" are query and fragment markers only in urls
-    is_url = "://" in str(path)
-    path = _get_path(path)
-    filepath = urlsplit(path).path if is_url else path
-    filename = os.path.basename(filepath)
-    return filename
+    if "://" in str(path):
+        path = urlsplit(str(path)).path
+        if not path:
+            return ""
+    return os.path.basename(_get_path(path))
 
 
 def get_file_basename(path: PathIn) -> str:

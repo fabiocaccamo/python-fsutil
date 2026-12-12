@@ -63,6 +63,17 @@ def test_get_filename_with_url_query_and_fragment():
     assert fsutil.split_filepath(url)[1] == "Document.txt"
 
 
+@pytest.mark.parametrize("suffix", ["?preview=/../cover.png", "#preview=/../cover.png"])
+def test_get_filename_keeps_url_path_separate_from_query_or_fragment(suffix):
+    url = f"https://example.com/reports/document.txt{suffix}"
+    assert fsutil.get_filename(url) == "document.txt"
+    assert fsutil.split_filename(url) == ("document", "txt")
+
+
+def test_get_filename_with_no_url_path():
+    assert fsutil.get_filename("https://example.com?name=cover.png") == ""
+
+
 def test_get_parent_dir():
     s = "/root/a/b/c/Document.txt"
     assert fsutil.get_parent_dir(s) == os.path.normpath("/root/a/b/c")
