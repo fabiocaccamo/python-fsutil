@@ -38,7 +38,7 @@ jobs:
       - name: Build Package
         run: |
           pip install pip --upgrade
-          pip install build
+          pip install build==1.6.1
           python -m build
 
       - name: Publish on PyPI
