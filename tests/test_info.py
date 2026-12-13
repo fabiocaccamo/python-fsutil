@@ -210,3 +210,34 @@ def test_get_file_size_formatted(temp_path):
 
 if __name__ == "__main__":
     pytest.main()
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+def test_get_dir_hash_with_symlink_loop(temp_path):
+    fsutil.create_file(temp_path("a/f1.txt"), content="hello world 1")
+    fsutil.create_file(temp_path("a/f2.txt"), content="hello world 2")
+    # symlink loop: a/loop -> a
+    os.symlink(temp_path("a"), temp_path("a/loop"))
+    dir_hash = fsutil.get_dir_hash(temp_path("a"))
+    assert dir_hash
+    # the looped directory hashes like the same tree without the loop link
+    os.remove(temp_path("a/loop"))
+    assert fsutil.get_dir_hash(temp_path("a")) == dir_hash
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+def test_get_dir_hash_with_nested_symlink_loop(temp_path):
+    fsutil.create_file(temp_path("a/b/f1.txt"), content="hello world 1")
+    # nested symlink loop: a/b/loop -> a/b
+    os.symlink(temp_path("a/b"), temp_path("a/b/loop"))
+    assert fsutil.get_dir_hash(temp_path("a"))
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+def test_get_dir_hash_with_duplicate_links_to_same_dir(temp_path):
+    fsutil.create_file(temp_path("a/f1.txt"), content="hello world 1")
+    fsutil.create_file(temp_path("x/f2.txt"), content="hello world 2")
+    os.symlink(temp_path("x"), temp_path("a/x-link-1"))
+    os.symlink(temp_path("x"), temp_path("a/x-link-2"))
+    # two links to the same target directory don't hang the walk
+    assert fsutil.get_dir_hash(temp_path("a"))

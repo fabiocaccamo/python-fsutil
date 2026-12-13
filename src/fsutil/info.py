@@ -42,11 +42,18 @@ def get_dir_hash(path: PathIn, *, func: str = "md5") -> str:
     path = _get_path(path)
     assert_dir(path)
     hash_ = hashlib.new(func)
-    files = [
-        os.path.join(basepath, filename)
-        for basepath, _, filenames in os.walk(path, followlinks=True)
-        for filename in filenames
-    ]
+    files = []
+    visited_dirs = {os.path.realpath(path)}
+    for basepath, dirnames, filenames in os.walk(path, followlinks=True):
+        visited_dirs.add(os.path.realpath(basepath))
+        # prevent infinite walk on symlink loops: skip links whose
+        # target directory was already visited
+        for dirname in dirnames[:]:
+            dirpath = os.path.join(basepath, dirname)
+            if os.path.islink(dirpath) and (os.path.realpath(dirpath) in visited_dirs):
+                dirnames.remove(dirname)
+        for filename in filenames:
+            files.append(os.path.join(basepath, filename))
     for file in sorted(filter(os.path.isfile, files)):
         file_hash = get_file_hash(file, func=func)
         file_hash_b = bytes(file_hash, "utf-8")
