@@ -50,9 +50,7 @@ def get_dir_hash(path: PathIn, *, func: str = "md5") -> str:
         # target directory was already visited
         for dirname in dirnames[:]:
             dirpath = os.path.join(basepath, dirname)
-            if os.path.islink(dirpath) and (
-                os.path.realpath(dirpath) in visited_dirs
-            ):
+            if os.path.islink(dirpath) and (os.path.realpath(dirpath) in visited_dirs):
                 dirnames.remove(dirname)
         for filename in filenames:
             files.append(os.path.join(basepath, filename))
