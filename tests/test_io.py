@@ -208,3 +208,11 @@ def test_write_file_with_append_and_missing_file(temp_path, atomic):
 
 if __name__ == "__main__":
     pytest.main()
+
+
+@pytest.mark.parametrize("newline", [b"\n", b"\r\n"])
+def test_read_file_lines_range_skips_empty_lines_without_stripping(tmp_path, newline):
+    path = tmp_path / "lines.txt"
+    path.write_bytes(newline.join([b"header", b"", b" ", b" data ", b""]))
+    lines = fsutil.read_file_lines(path, line_start=1, strip_white=False)
+    assert lines == [" " + newline.decode(), " data " + newline.decode()]
