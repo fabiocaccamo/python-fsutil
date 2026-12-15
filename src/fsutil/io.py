@@ -118,7 +118,7 @@ def read_file_lines(
     if strip_white:
         lines = [line.strip() for line in lines]
     if skip_empty:
-        lines = [line for line in lines if line]
+        lines = [line for line in lines if line not in ("", "\n", "\r\n")]
     return lines
 
 
