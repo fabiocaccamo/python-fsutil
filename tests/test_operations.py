@@ -614,6 +614,19 @@ def test_remove_dir_content(temp_path):
     assert fsutil.is_empty_dir(path)
 
 
+def test_remove_dir_content_with_symlinks(temp_path):
+    fsutil.create_file(temp_path("x/y.txt"))
+    fsutil.create_file(temp_path("a/b/c.txt"))
+    os.symlink(temp_path("x"), temp_path("a/b/x-link"))
+    os.symlink(temp_path("x/y.txt"), temp_path("a/b/y-link.txt"))
+    os.symlink(temp_path("missing"), temp_path("a/b/dangling"))
+    path = temp_path("a/b/")
+    fsutil.remove_dir_content(path)
+    assert fsutil.is_empty_dir(path)
+    # only the links are removed, not their targets
+    assert fsutil.is_file(temp_path("x/y.txt"))
+
+
 def test_remove_dirs(temp_path):
     fsutil.create_file(temp_path("a/b/c/document.txt"))
     fsutil.create_file(temp_path("a/b/d/document.txt"))

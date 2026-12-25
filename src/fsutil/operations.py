@@ -404,6 +404,10 @@ def remove_dir_content(path: PathIn) -> None:
     """
     path = _get_path(path)
     assert_dir(path)
+    # symlinks (also to directories or dangling) are removed, not their targets
+    links = _filter_paths(path, os.listdir(path), predicate=os.path.islink)
+    for link in links:
+        os.remove(link)
     remove_dirs(*list_dirs(path))
     remove_files(*list_files(path))
 
