@@ -16,9 +16,15 @@ def convert_size_bytes_to_string(size: int) -> str:
     while (size_num >= 1024) and (factor < factor_limit):
         size_num /= 1024
         factor += 1
+    decimals = 2 if (factor > 1) else 0
+    if (factor < factor_limit) and (float(f"{size_num:.{decimals}f}") >= 1024):
+        # rounding up to 1024 of the current unit means the
+        # size belongs to the next unit (eg. 1024 KB -> 1.00 MB)
+        size_num /= 1024
+        factor += 1
+        decimals = 2 if (factor > 1) else 0
     size_units = units[factor]
-    size_str = f"{size_num:.2f}" if (factor > 1) else f"{size_num:.0f}"
-    size_str = f"{size_str} {size_units}"
+    size_str = f"{size_num:.{decimals}f} {size_units}"
     return size_str
 
 
