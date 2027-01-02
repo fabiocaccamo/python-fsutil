@@ -484,6 +484,17 @@ def rename_file_extension(path: PathIn, extension: str) -> None:
     rename_file(path, filename)
 
 
+def _resolve_replace_path(path: str) -> str:
+    # Resolve aliases in the parent path, but retain the name of a symlink
+    # itself: replacing/removing a link is not the same as replacing its target.
+    if os.path.islink(path):
+        parent, name = os.path.split(path)
+        path = os.path.join(os.path.realpath(parent), name)
+    else:
+        path = os.path.realpath(path)
+    return os.path.normcase(path)
+
+
 def replace_dir(path: PathIn, src: PathIn, *, autodelete: bool = False) -> None:
     """
     Replace directory at the specified path with the directory located at src.
@@ -495,7 +506,7 @@ def replace_dir(path: PathIn, src: PathIn, *, autodelete: bool = False) -> None:
     assert_not_file(path)
     assert_dir(src)
 
-    if path == src:
+    if _resolve_replace_path(path) == _resolve_replace_path(src):
         return
 
     make_dirs(path)
@@ -529,7 +540,7 @@ def replace_file(path: PathIn, src: PathIn, *, autodelete: bool = False) -> None
     src = _get_path(src)
     assert_not_dir(path)
     assert_file(src)
-    if path == src:
+    if _resolve_replace_path(path) == _resolve_replace_path(src):
         return
 
     make_dirs_for_file(path)

@@ -781,5 +781,77 @@ def test_search_dirs(temp_path):
     assert results == expected_results
 
 
+@pytest.mark.parametrize("autodelete", [False, True])
+def test_replace_file_same_path_alias(temp_path, monkeypatch, autodelete):
+    path = temp_path("file.txt")
+    fsutil.create_file(path, "keep")
+    original_stat = os.stat(path)
+    monkeypatch.chdir(temp_path())
+
+    fsutil.replace_file(path, Path("file.txt"), autodelete=autodelete)
+
+    assert fsutil.read_file(path) == "keep"
+    assert os.listdir(temp_path()) == ["file.txt"]
+    assert os.path.samestat(original_stat, os.stat(path))
+
+
+@pytest.mark.parametrize("autodelete", [False, True])
+def test_replace_dir_same_path_alias(temp_path, monkeypatch, autodelete):
+    path = temp_path("dir")
+    fsutil.create_file(temp_path("dir/file.txt"), "keep")
+    original_stat = os.stat(path)
+    monkeypatch.chdir(temp_path())
+
+    fsutil.replace_dir(path, Path("dir"), autodelete=autodelete)
+
+    assert fsutil.read_file(temp_path("dir/file.txt")) == "keep"
+    assert os.listdir(temp_path()) == ["dir"]
+    assert os.path.samestat(original_stat, os.stat(path))
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+@pytest.mark.parametrize("is_directory", [False, True])
+def test_replace_same_path_through_symlink(temp_path, is_directory):
+    path = Path(temp_path("actual/item"))
+    child = path / "file.txt" if is_directory else path
+    fsutil.create_file(child, "keep")
+    alias = Path(temp_path("alias"))
+    alias.symlink_to(path.parent, target_is_directory=True)
+    src = alias / path.name
+    original_stat = os.stat(path)
+
+    replace = fsutil.replace_dir if is_directory else fsutil.replace_file
+    replace(path, src, autodelete=True)
+
+    assert fsutil.read_file(child) == "keep"
+    assert os.path.samestat(original_stat, os.stat(path))
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+def test_replace_file_distinct_hardlink_names(temp_path):
+    path = Path(temp_path("target.txt"))
+    src = Path(temp_path("source.txt"))
+    fsutil.create_file(path, "keep")
+    os.link(path, src)
+
+    fsutil.replace_file(path, src, autodelete=True)
+
+    assert fsutil.read_file(path) == "keep"
+    assert not src.exists()
+
+
+@pytest.mark.skipif(sys.platform.startswith("win"), reason="Test skipped on Windows")
+def test_replace_file_distinct_symlink_names(temp_path):
+    path = Path(temp_path("target.txt"))
+    src = Path(temp_path("source.txt"))
+    fsutil.create_file(path, "keep")
+    src.symlink_to(path)
+
+    fsutil.replace_file(path, src, autodelete=True)
+
+    assert fsutil.read_file(path) == "keep"
+    assert not src.is_symlink()
+
+
 if __name__ == "__main__":
     pytest.main()
